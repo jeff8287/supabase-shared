@@ -50,7 +50,7 @@ Deno.serve(guestSubmitHandler({
 |---|---|---|---|---|
 | beer (BCD Project, jeff8287/beer) | `https://jeff8287.github.io` | `beer_` | `beer-tasting` | `beer-tasting` |
 | cocktail (庚 Bar, jeff8287/geng-bar) | `https://jeff8287.github.io` | `cocktail_` | `cocktail-submit` | `cocktail-tasting`, `cocktail-order`, `cocktail-preference` |
-| bjcp-app (jeff8287/bjcp-app) | `https://bjcp-app.vercel.app` | 새 이름은 `bjcp_` | `bjcp-report` | `bjcp-report`, `bjcp-feedback` |
+| bjcp-app (jeff8287/bjcp-app) | `https://bjcp-app.vercel.app` | 새 이름은 `bjcp_` | `bjcp-report` | `bjcp-report`, `bjcp-feedback`, `bjcp-example` |
 
 - 새로 만드는 테이블, 뷰, SQL 함수, 트리거는 프로젝트 접두어로 시작해요.
 - bjcp-app이 먼저 만든 `profiles`, `user_state`, `tasting_notes`, `premium_interests`, `email_subscriptions`, 뷰 `leaderboard`는 접두어 없이 bjcp-app 소유로 둬요. 배포된 iOS 앱이 이 이름을 직접 써요. 다른 프로젝트는 이 이름을 쓰지 않아요.
