@@ -14,6 +14,9 @@ export interface SubmitKind {
   columns: string[];
   // Action the page renders its Turnstile widget with, such as "beer-tasting".
   action: string;
+  // Column that gets the user id of a signed-in visitor. The handler asks the auth server whose access
+  // token the request carries, so a visitor cannot put someone else's id there. Guests leave it empty.
+  userColumn?: string;
 }
 
 export interface SubmitSettings {
@@ -60,6 +63,20 @@ export function guestSubmitHandler(settings: SubmitSettings): (request: Request)
     return result.success === true && result.action === action && settings.hostnames.includes(result.hostname);
   }
 
+  // The id of the user whose access token the request carries, or null for a guest. Browsers that call
+  // the function without a session send no token or the project's public key, and both come back null.
+  async function signedInUserId(request: Request): Promise<string | null> {
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return null;
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const response = await fetch(Deno.env.get('SUPABASE_URL') + '/auth/v1/user', {
+      headers: { apikey: serviceKey, Authorization: authorization },
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return typeof user.id === 'string' ? user.id : null;
+  }
+
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get('Origin');
     if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
@@ -82,7 +99,13 @@ export function guestSubmitHandler(settings: SubmitSettings): (request: Request)
       ?? null;
     if (!(await passedTurnstile(token, kind.action, remoteIp))) return reply(403, { error: 'human check failed' }, origin);
 
-    const row = Object.fromEntries(kind.columns.filter((column) => column in body).map((column) => [column, body[column]]));
+    const row: Record<string, unknown> = Object.fromEntries(
+      kind.columns.filter((column) => column in body).map((column) => [column, body[column]]),
+    );
+    if (kind.userColumn) {
+      const userId = await signedInUserId(request);
+      if (userId) row[kind.userColumn] = userId;
+    }
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const saved = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/' + kind.table, {
       method: 'POST',

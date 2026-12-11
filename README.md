@@ -27,6 +27,7 @@ Deno.serve(guestSubmitHandler({
 
 - 브라우저는 `{ kind, ...컬럼, turnstileToken }`을 POST로 보내요.
 - 페이지의 Turnstile 위젯은 그 종류의 action으로 렌더링해요. 자동 렌더링이면 `data-action`, `turnstile.render`를 쓰면 `action` 옵션이에요.
+- 로그인한 사용자의 id를 함께 남기려면 종류에 `userColumn`(예: `'user_id'`)을 넣고, 브라우저는 로그인 세션의 access token을 `Authorization: Bearer` 헤더로 보내요. 처리기가 Auth 서버에 그 토큰의 주인을 물어 id를 채우고, 로그인하지 않은 방문자는 비워 둬요. 이 컬럼은 `columns`에 넣지 않아요. 넣으면 브라우저가 보낸 값이 그대로 저장돼요.
 - import 주소에는 브랜치 이름 대신 커밋 SHA를 넣어요. 배포할 때 그 커밋의 코드가 함수에 묶여 들어가서, 이 저장소가 바뀌어도 이미 배포한 함수는 그대로예요.
 - 각 프로젝트의 `supabase/config.toml`에 그 함수의 `verify_jwt = false`를 둬요. 방문자는 Supabase 세션 없이 보내요.
 - 배포 명령은 `supabase functions deploy <함수> --project-ref vhpblcsonyygiyinjbzy --use-api`예요.
@@ -41,6 +42,7 @@ Deno.serve(guestSubmitHandler({
 |---|---|---|
 | `beer-tasting` | jeff8287/beer | `supabase/functions/beer-tasting/index.ts` |
 | `cocktail-submit` | jeff8287/geng-bar | `supabase/functions/cocktail-submit/index.ts` |
+| `bjcp-report` | jeff8287/bjcp-app | `web/supabase/functions/bjcp-report/index.ts` |
 
 ## 프로젝트별 이름
 
@@ -48,7 +50,7 @@ Deno.serve(guestSubmitHandler({
 |---|---|---|---|---|
 | beer (BCD Project, jeff8287/beer) | `https://jeff8287.github.io` | `beer_` | `beer-tasting` | `beer-tasting` |
 | cocktail (庚 Bar, jeff8287/geng-bar) | `https://jeff8287.github.io` | `cocktail_` | `cocktail-submit` | `cocktail-tasting`, `cocktail-order`, `cocktail-preference` |
-| bjcp-app (jeff8287/bjcp-app) | `https://bjcp-app.vercel.app` | 새 이름은 `bjcp_` | `bjcp-`로 시작 | `bjcp-`로 시작 |
+| bjcp-app (jeff8287/bjcp-app) | `https://bjcp-app.vercel.app` | 새 이름은 `bjcp_` | `bjcp-report` | `bjcp-report`, `bjcp-feedback` |
 
 - 새로 만드는 테이블, 뷰, SQL 함수, 트리거는 프로젝트 접두어로 시작해요.
 - bjcp-app이 먼저 만든 `profiles`, `user_state`, `tasting_notes`, `premium_interests`, `email_subscriptions`, 뷰 `leaderboard`는 접두어 없이 bjcp-app 소유로 둬요. 배포된 iOS 앱이 이 이름을 직접 써요. 다른 프로젝트는 이 이름을 쓰지 않아요.
@@ -59,9 +61,11 @@ Deno.serve(guestSubmitHandler({
 | 위젯 | 호스트 | 함수 시크릿 | 쓰는 프로젝트 |
 |---|---|---|---|
 | `beer-tastings` | `jeff8287.github.io` | `TURNSTILE_SECRET_KEY` | beer, cocktail |
+| `bjcp-app` | `bjcp-app.vercel.app` | `TURNSTILE_SECRET_KEY_BJCP` | bjcp-app |
 
 - 함수 시크릿은 Supabase 프로젝트 전체가 함께 써요.
-- 호스트가 다른 사이트는 위젯을 새로 만들고 시크릿을 `TURNSTILE_SECRET_KEY_<프로젝트>`로 등록해요. 함수 설정의 `secretName`에 그 이름을 넘겨요. bjcp-app은 호스트 `bjcp-app.vercel.app` 위젯과 `TURNSTILE_SECRET_KEY_BJCP`를 쓸 예정이에요.
+- 호스트가 다른 사이트는 위젯을 새로 만들고 시크릿을 `TURNSTILE_SECRET_KEY_<프로젝트>`로 등록해요. 함수 설정의 `secretName`에 그 이름을 넘겨요.
+- bjcp-app의 Vercel 라우트(`/api/email-subscribe`, `/api/premium-interest`)도 같은 `bjcp-app` 위젯을 써요. 그 시크릿은 Vercel 환경 변수 `TURNSTILE_SECRET_KEY`에 따로 들어가요.
 - 등록은 `supabase secrets set --project-ref vhpblcsonyygiyinjbzy <이름>=<값>`으로 해요. 이미 있는 이름에 다른 값을 넣으면 그 시크릿을 쓰는 모든 함수가 바뀌어요.
 
 ## 데이터베이스 규칙
